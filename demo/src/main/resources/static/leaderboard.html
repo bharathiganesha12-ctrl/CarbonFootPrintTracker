@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Tracker - Leaderboard</title>
+    <link rel="stylesheet" href="theme.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .leaderboard-header {
+            text-align: center;
+            margin: 40px 0;
+        }
+
+        .leaderboard-filters {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        .filter-tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .filter-tab.active {
+            color: var(--accent-color);
+            border-bottom-color: var(--accent-color);
+        }
+
+        .filter-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .podium {
+            display: flex;
+            justify-content: center;
+            align-items: end;
+            gap: 20px;
+            margin: 40px 0;
+            padding: 0 20px;
+        }
+
+        .podium-place {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 30px 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .podium-place.first {
+            order: 2;
+            transform: scale(1.1);
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(255, 193, 7, 0.1));
+            border-color: #FFD700;
+        }
+
+        .podium-place.second {
+            order: 1;
+            background: linear-gradient(135deg, rgba(192, 192, 192, 0.1), rgba(169, 169, 169, 0.1));
+            border-color: #C0C0C0;
+        }
+
+        .podium-place.third {
+            order: 3;
+            background: linear-gradient(135deg, rgba(205, 127, 50, 0.1), rgba(184, 115, 51, 0.1));
+            border-color: #CD7F32;
+        }
+
+        .podium-rank {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0 auto 15px;
+            color: white;
+        }
+
+        .podium-place.first .podium-rank {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+        }
+
+        .podium-place.second .podium-rank {
+            background: linear-gradient(135deg, #C0C0C0, #A9A9A9);
+        }
+
+        .podium-place.third .podium-rank {
+            background: linear-gradient(135deg, #CD7F32, #B87333);
+        }
+
+        .podium-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-color), var(--success-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: white;
+            margin: 0 auto 15px;
+            border: 3px solid var(--bg-card);
+        }
+
+        .podium-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .podium-score {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--success-color);
+            margin-bottom: 5px;
+        }
+
+        .podium-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .leaderboard-table {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .table-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .table-search {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .search-input {
+            padding: 10px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-overlay);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            width: 200px;
+        }
+
+        .leaderboard-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .leaderboard-item {
+            display: grid;
+            grid-template-columns: 60px 60px 1fr auto auto auto;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            background: var(--bg-overlay);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .leaderboard-item:hover {
+            background: rgba(52, 152, 219, 0.05);
+            border-color: var(--accent-color);
+            transform: translateX(5px);
+        }
+
+        .leaderboard-item.current-user {
+            background: linear-gradient(135deg, rgba(52, 152, 219, 0.1), rgba(39, 174, 96, 0.1));
+            border-color: var(--accent-color);
+        }
+
+        .item-rank {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-align: center;
+        }
+
+        .item-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-color), var(--success-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: white;
+        }
+
+        .item-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .item-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+
+        .item-location {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .item-score {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--success-color);
+            text-align: center;
+        }
+
+        .item-change {
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+
+        .change-up {
+            color: var(--success-color);
+            background: rgba(39, 174, 96, 0.1);
+        }
+
+        .change-down {
+            color: var(--danger-color);
+            background: rgba(231, 76, 60, 0.1);
+        }
+
+        .change-same {
+            color: var(--text-secondary);
+            background: var(--bg-overlay);
+        }
+
+        .item-badge {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .badge-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: white;
+        }
+
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--accent-color), var(--success-color));
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin: 0 auto 15px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        @media (max-width: 768px) {
+            .podium {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .podium-place {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .podium-place.first {
+                order: 1;
+                transform: none;
+            }
+            
+            .leaderboard-item {
+                grid-template-columns: 40px 40px 1fr;
+                gap: 15px;
+            }
+            
+            .item-score, .item-change, .item-badge {
+                display: none;
+            }
+            
+            .table-search {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .search-input {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <!-- Theme Toggle -->
+    <div class="theme-toggle" onclick="toggleTheme()"></div>
+
+    <!-- Navigation -->
+    <nav class="dashboard-nav">
+        <div class="nav-content">
+            <div class="nav-brand">
+                <div class="logo">🌱</div>
+                <span>Carbon Tracker</span>
+            </div>
+            
+            <ul class="nav-links">
+                <li><a href="enhanced-dashboard.html">Dashboard</a></li>
+                <li><a href="analytics.html">Analytics</a></li>
+                <li><a href="goals.html">Goals</a></li>
+                <li><a href="#" class="active">Leaderboard</a></li>
+            </ul>
+            
+            <div class="nav-actions">
+                <div class="user-menu">
+                    <div class="user-avatar">JD</div>
+                </div>
+                <button class="btn btn-secondary" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="leaderboard-header animate-fade-up">
+            <h1>🏆 Eco Leaderboard</h1>
+            <p style="color: var(--text-secondary); font-size: 1.1rem;">Compete with eco-warriors worldwide and climb the sustainability rankings</p>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="stats-overview">
+            <div class="stat-card animate-fade-up">
+                <div class="stat-icon">🌍</div>
+                <div class="stat-value" id="globalUsers">12,847</div>
+                <div class="stat-label">Global Users</div>
+            </div>
+            <div class="stat-card animate-fade-up" style="animation-delay: 0.1s;">
+                <div class="stat-icon">📊</div>
+                <div class="stat-value" id="yourRank">#23</div>
+                <div class="stat-label">Your Rank</div>
+            </div>
+            <div class="stat-card animate-fade-up" style="animation-delay: 0.2s;">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-value" id="ecoPoints">2,847</div>
+                <div class="stat-label">Eco Points</div>
+            </div>
+            <div class="stat-card animate-fade-up" style="animation-delay: 0.3s;">
+                <div class="stat-icon">📈</div>
+                <div class="stat-value" id="weeklyChange">+5</div>
+                <div class="stat-label">Weekly Change</div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="leaderboard-filters animate-slide-left">
+            <div class="filter-tabs">
+                <button class="filter-tab active" onclick="switchLeaderboard('global')">🌍 Global</button>
+                <button class="filter-tab" onclick="switchLeaderboard('country')">🏳️ Country</button>
+                <button class="filter-tab" onclick="switchLeaderboard('city')">🏙️ City</button>
+                <button class="filter-tab" onclick="switchLeaderboard('friends')">👥 Friends</button>
+            </div>
+            
+            <div class="filter-options">
+                <div class="form-group">
+                    <label>Time Period</label>
+                    <select id="timePeriod" class="form-input" onchange="updateLeaderboard()">
+                        <option value="weekly">This Week</option>
+                        <option value="monthly">This Month</option>
+                        <option value="quarterly">This Quarter</option>
+                        <option value="yearly">This Year</option>
+                        <option value="alltime">All Time</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="category" class="form-input" onchange="updateLeaderboard()">
+                        <option value="overall">Overall Score</option>
+                        <option value="reduction">Carbon Reduction</option>
+                        <option value="efficiency">Energy Efficiency</option>
+                        <option value="transport">Green Transport</option>
+                        <option value="offset">Carbon Offset</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Podium -->
+        <div class="podium animate-fade-up">
+            <div class="podium-place second">
+                <div class="podium-rank">2</div>
+                <div class="podium-avatar">AS</div>
+                <div class="podium-name">Alex Smith</div>
+                <div class="podium-score">2,945</div>
+                <div class="podium-label">Eco Points</div>
+            </div>
+            
+            <div class="podium-place first">
+                <div class="podium-rank">1</div>
+                <div class="podium-avatar">MJ</div>
+                <div class="podium-name">Maria Johnson</div>
+                <div class="podium-score">3,287</div>
+                <div class="podium-label">Eco Points</div>
+            </div>
+            
+            <div class="podium-place third">
+                <div class="podium-rank">3</div>
+                <div class="podium-avatar">DL</div>
+                <div class="podium-name">David Lee</div>
+                <div class="podium-score">2,756</div>
+                <div class="podium-label">Eco Points</div>
+            </div>
+        </div>
+
+        <!-- Leaderboard Table -->
+        <div class="leaderboard-table">
+            <div class="table-header">
+                <h3 class="table-title">🏅 Rankings</h3>
+                <div class="table-search">
+                    <input type="text" class="search-input" placeholder="Search users..." id="searchInput" oninput="searchUsers()">
+                    <button class="btn btn-secondary" onclick="refreshLeaderboard()">🔄 Refresh</button>
+                </div>
+            </div>
+            
+            <div class="leaderboard-list" id="leaderboardList">
+                <!-- Leaderboard items will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme Toggle
+        function toggleTheme() {
+            const body = document.body;
+            const currentTheme = body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            
+            body.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+
+        // Load saved theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.body.setAttribute('data-theme', savedTheme);
+
+        // Sample leaderboard data
+        const leaderboardData = [
+            { rank: 4, name: 'Sarah Wilson', location: 'San Francisco, CA', score: 2654, change: '+3', avatar: 'SW', badge: '🌟', isCurrentUser: false },
+            { rank: 5, name: 'Michael Brown', location: 'London, UK', score: 2543, change: '-1', avatar: 'MB', badge: '⚡', isCurrentUser: false },
+            { rank: 6, name: 'Emma Davis', location: 'Toronto, CA', score: 2487, change: '+2', avatar: 'ED', badge: '🚗', isCurrentUser: false },
+            { rank: 7, name: 'James Miller', location: 'Sydney, AU', score: 2398, change: '0', avatar: 'JM', badge: '♻️', isCurrentUser: false },
+            { rank: 8, name: 'Lisa Garcia', location: 'Madrid, ES', score: 2356, change: '+1', avatar: 'LG', badge: '🌱', isCurrentUser: false },
+            { rank: 9, name: 'Robert Taylor', location: 'Berlin, DE', score: 2298, change: '-2', avatar: 'RT', badge: '🏆', isCurrentUser: false },
+            { rank: 10, name: 'Jennifer Lee', location: 'Tokyo, JP', score: 2245, change: '+4', avatar: 'JL', badge: '🎯', isCurrentUser: false },
+            { rank: 23, name: 'John Doe', location: 'New York, NY', score: 1847, change: '+5', avatar: 'JD', badge: '🌿', isCurrentUser: true },
+        ];
+
+        let currentLeaderboardType = 'global';
+        let filteredData = [...leaderboardData];
+
+        // Initialize leaderboard
+        function initializeLeaderboard() {
+            renderLeaderboard();
+            updateStats();
+        }
+
+        // Switch leaderboard type
+        function switchLeaderboard(type) {
+            // Update active tab
+            document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            currentLeaderboardType = type;
+            updateLeaderboard();
+        }
+
+        // Update leaderboard based on filters
+        function updateLeaderboard() {
+            const timePeriod = document.getElementById('timePeriod').value;
+            const category = document.getElementById('category').value;
+            
+            // Simulate API call with filters
+            console.log('Updating leaderboard:', { type: currentLeaderboardType, timePeriod, category });
+            
+            // For demo, just re-render with same data
+            renderLeaderboard();
+        }
+
+        // Render leaderboard list
+        function renderLeaderboard() {
+            const container = document.getElementById('leaderboardList');
+            
+            container.innerHTML = filteredData.map(user => `
+                <div class="leaderboard-item ${user.isCurrentUser ? 'current-user' : ''}">
+                    <div class="item-rank">${user.rank}</div>
+                    <div class="item-avatar">${user.avatar}</div>
+                    <div class="item-info">
+                        <div class="item-name">${user.name}</div>
+                        <div class="item-location">${user.location}</div>
+                    </div>
+                    <div class="item-score">${user.score.toLocaleString()}</div>
+                    <div class="item-change ${getChangeClass(user.change)}">${user.change}</div>
+                    <div class="item-badge">
+                        <div class="badge-icon">${user.badge}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Get CSS class for change indicator
+        function getChangeClass(change) {
+            if (change.startsWith('+')) return 'change-up';
+            if (change.startsWith('-')) return 'change-down';
+            return 'change-same';
+        }
+
+        // Search users
+        function searchUsers() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            
+            if (query === '') {
+                filteredData = [...leaderboardData];
+            } else {
+                filteredData = leaderboardData.filter(user => 
+                    user.name.toLowerCase().includes(query) || 
+                    user.location.toLowerCase().includes(query)
+                );
+            }
+            
+            renderLeaderboard();
+        }
+
+        // Refresh leaderboard
+        function refreshLeaderboard() {
+            // Simulate API refresh
+            console.log('Refreshing leaderboard...');
+            
+            // Add loading animation
+            const refreshBtn = event.target;
+            const originalText = refreshBtn.textContent;
+            refreshBtn.textContent = '🔄 Loading...';
+            refreshBtn.disabled = true;
+            
+            setTimeout(() => {
+                refreshBtn.textContent = originalText;
+                refreshBtn.disabled = false;
+                renderLeaderboard();
+            }, 1000);
+        }
+
+        // Update stats
+        function updateStats() {
+            // Animate numbers
+            animateNumber('globalUsers', 12847);
+            animateNumber('ecoPoints', 2847);
+        }
+
+        // Animate number counting
+        function animateNumber(elementId, targetValue) {
+            const element = document.getElementById(elementId);
+            const startValue = 0;
+            const duration = 1000;
+            const startTime = performance.now();
+            
+            function updateNumber(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                const currentValue = Math.floor(startValue + (targetValue - startValue) * progress);
+                element.textContent = currentValue.toLocaleString();
+                
+                if (progress < 1) {
+                    requestAnimationFrame(updateNumber);
+                }
+            }
+            
+            requestAnimationFrame(updateNumber);
+        }
+
+        function logout() {
+            localStorage.removeItem('authToken');
+            window.location.href = 'enhanced-login.html';
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeLeaderboard();
+        });
+    </script>
+</body>
+</html>

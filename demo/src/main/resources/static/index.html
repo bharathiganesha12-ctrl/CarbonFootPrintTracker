@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Tracker - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+          --bg-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          --bg-secondary: rgba(255, 255, 255, 0.95);
+          --bg-card: rgba(255, 255, 255, 0.9);
+          --bg-overlay: rgba(255, 255, 255, 0.1);
+          --text-primary: #2d5a2d;
+          --text-secondary: #1a4d1a;
+          --text-bright: #0d3d0d;
+          --text-dropdown: #2d5a2d;
+          --accent-color: #3498db;
+          --success-color: #27ae60;
+          --warning-color: #f39c12;
+          --danger-color: #e74c3c;
+          --border-color: rgba(52, 152, 219, 0.2);
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+          --shadow-hover: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        [data-theme="dark"] {
+          --bg-primary: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+          --bg-secondary: rgba(255, 255, 255, 0.1);
+          --bg-card: rgba(255, 255, 255, 0.1);
+          --bg-overlay: rgba(255, 255, 255, 0.05);
+          --text-primary: #e8f4f8;
+          --text-secondary: #d1ecf1;
+          --text-bright: #f0f8ff;
+          --accent-color: #66BB6A;
+          --success-color: #4CAF50;
+          --warning-color: #FFB74D;
+          --danger-color: #EF5350;
+          --border-color: rgba(255, 255, 255, 0.2);
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+          --shadow-hover: 0 15px 40px rgba(0, 0, 0, 0.6);
+        }
+        
+        [data-theme="dark"] body {
+            background-image: 
+                url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=2560&q=80'),
+                linear-gradient(135deg, rgba(5, 5, 15, 0.95) 0%, rgba(15, 15, 25, 0.9) 50%, rgba(25, 25, 35, 0.95) 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a4d0a 0%, #1a5a1a 25%, #0d3d0d 50%, #2a6a2a 75%, #0a4d0a 100%);
+            background-image: 
+                url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?ixlib=rb-4.0.3&auto=format&fit=crop&w=2560&q=80'),
+                linear-gradient(135deg, rgba(10, 77, 10, 0.9) 0%, rgba(26, 90, 26, 0.8) 50%, rgba(42, 106, 42, 0.9) 100%);
+            background-size: cover, cover;
+            background-position: center, center;
+            background-attachment: fixed;
+            background-blend-mode: overlay;
+            color: var(--text-bright);
+            min-height: 100vh;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow-x: hidden;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="25" cy="25" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="75" cy="75" r="1" fill="rgba(255,255,255,0.1)"/></svg>');
+            pointer-events: none; z-index: -1;
+        }
+
+        .theme-toggle {
+            position: fixed; top: 20px; right: 20px;
+            width: 60px; height: 30px;
+            background: var(--bg-overlay);
+            border: 2px solid var(--border-color);
+            border-radius: 25px; cursor: pointer;
+            transition: all 0.3s ease; z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .theme-toggle::before {
+            content: '☀️'; position: absolute;
+            top: 50%; left: 5px; transform: translateY(-50%);
+            width: 20px; height: 20px;
+            background: var(--accent-color); border-radius: 50%;
+            transition: all 0.3s ease;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px;
+        }
+
+        [data-theme="dark"] .theme-toggle::before {
+            content: '🌙'; left: calc(100% - 25px);
+        }
+
+        .container {
+            max-width: 1200px; margin: 0 auto;
+            padding: 20px; position: relative; z-index: 1;
+        }
+
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 2px solid var(--border-color);
+            border-radius: 20px; padding: 30px; margin: 20px 0;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            position: relative; overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: ''; position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        h1 {
+            font-size: 3rem; font-weight: 800;
+            text-align: center; margin: 40px 0;
+            color: var(--text-bright);
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.9);
+        }
+
+        h2 {
+            font-size: 1.8rem; font-weight: 700;
+            color: var(--text-bright); margin-bottom: 20px;
+            position: relative; padding-left: 20px;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.9);
+        }
+
+        h2::before {
+            content: ''; position: absolute;
+            left: 0; top: 50%; transform: translateY(-50%);
+            width: 4px; height: 100%;
+            background: linear-gradient(135deg, var(--accent-color), var(--success-color));
+            border-radius: 2px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px; margin: 30px 0;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 25px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative; overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: ''; position: absolute;
+            top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, var(--accent-color), var(--success-color));
+        }
+
+        .stat-value {
+            font-size: 2.5rem; font-weight: 700;
+            color: var(--accent-color); margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary); font-weight: 500;
+            text-transform: uppercase; letter-spacing: 0.5px;
+            font-size: 0.9rem;
+        }
+
+        .form-group { margin-bottom: 25px; position: relative; }
+
+        label {
+            display: block; font-weight: 700;
+            color: var(--text-bright); margin-bottom: 8px;
+            font-size: 1.1rem; text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        input, select, textarea {
+            width: 100%; padding: 15px 20px;
+            border: 2px solid var(--border-color);
+            border-radius: 12px; background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            color: var(--text-dropdown); font-size: 1rem; font-weight: 600;
+            transition: all 0.3s ease;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+        
+        select option {
+            background: rgba(255, 255, 255, 0.95);
+            color: var(--text-primary);
+            font-weight: 600;
+            padding: 0.5rem;
+        }
+        
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 500;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none; border-color: var(--accent-color);
+            box-shadow: 0 0 20px rgba(52, 152, 219, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn {
+            padding: 15px 30px; border: none; border-radius: 12px;
+            font-size: 1rem; font-weight: 600; cursor: pointer;
+            transition: all 0.3s ease; text-transform: uppercase;
+            letter-spacing: 0.5px; position: relative; overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-color), var(--success-color));
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--bg-overlay); color: var(--text-primary);
+            border: 2px solid var(--border-color);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn::before {
+            content: ''; position: absolute;
+            top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn:hover::before { left: 100%; }
+
+        .dashboard-nav {
+            background: var(--bg-secondary);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            padding: 15px 0;
+            border-bottom: 2px solid var(--border-color);
+            position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .nav-content {
+            max-width: 1200px; margin: 0 auto;
+            display: flex; justify-content: space-between;
+            align-items: center; padding: 0 20px;
+        }
+
+        .nav-brand {
+            display: flex; align-items: center; gap: 15px;
+            font-size: 1.5rem; font-weight: 800;
+            color: var(--text-bright);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .nav-brand .logo {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--accent-color), var(--success-color));
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .nav-actions {
+            display: flex; align-items: center; gap: 20px;
+        }
+
+        .user-avatar {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--accent-color), var(--success-color));
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: 600; cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .user-avatar:hover { transform: scale(1.1); }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px; margin-bottom: 20px;
+        }
+
+        .quick-actions {
+            display: flex; gap: 15px; margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            padding: 10px 20px;
+            background: var(--bg-overlay);
+            border: 1px solid var(--border-color);
+            border-radius: 8px; color: var(--text-primary);
+            text-decoration: none; font-size: 0.9rem;
+            font-weight: 500; transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .quick-btn:hover {
+            background: var(--accent-color); color: white;
+            transform: translateY(-2px);
+        }
+
+        .chart-container {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px; padding: 30px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .floating-add-btn {
+            position: fixed; bottom: 30px; right: 30px;
+            width: 60px; height: 60px;
+            background: linear-gradient(135deg, var(--accent-color), var(--success-color));
+            border: none; border-radius: 50%; color: white;
+            font-size: 1.5rem; cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease; z-index: 50;
+        }
+
+        .floating-add-btn:hover {
+            transform: scale(1.1);
+            box-shadow: var(--shadow-hover);
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .animate-fade-up { animation: fadeInUp 0.6s ease-out; }
+        .animate-slide-left { animation: slideInLeft 0.6s ease-out; }
+
+        @media (max-width: 768px) {
+            .container { padding: 15px; }
+            h1 { font-size: 2rem; }
+            .glass-card { padding: 20px; margin: 15px 0; }
+            .nav-content { flex-direction: column; gap: 15px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .form-grid { grid-template-columns: 1fr; }
+        }
+
+        .success-message {
+            background: rgba(39, 174, 96, 0.1);
+            border: 1px solid var(--success-color);
+            color: var(--success-color);
+            padding: 15px; border-radius: 8px;
+            margin-top: 15px; text-align: center;
+            font-weight: 500;
+        }
+
+        .error-message {
+            background: rgba(231, 76, 60, 0.1);
+            border: 1px solid var(--danger-color);
+            color: var(--danger-color);
+            padding: 15px; border-radius: 8px;
+            margin-top: 15px; text-align: center;
+            font-weight: 500;
+        }
+        
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            max-width: 400px;
+        }
+        
+        .toast {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transform: translateX(400px);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .toast.show {
+            transform: translateX(0);
+        }
+        
+        .toast.success {
+            border-left-color: var(--success-color);
+            color: var(--success-color);
+        }
+        
+        .toast.error {
+            border-left-color: var(--danger-color);
+            color: var(--danger-color);
+        }
+        
+        .toast-content {
+            flex: 1;
+        }
+        
+        .toast-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        
+        .toast-close {
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 0;
+            opacity: 0.7;
+        }
+        
+        .btn.loading {
+            position: relative;
+            color: transparent;
+            pointer-events: none;
+        }
+        
+        .btn.loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            margin: -10px 0 0 -10px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <div class="theme-toggle" onclick="toggleTheme()"></div>
+
+    <nav class="dashboard-nav">
+        <div class="nav-content">
+            <div class="nav-brand">
+                <div class="logo">🌱</div>
+                <span>Carbon Tracker</span>
+            </div>
+            
+            <div class="nav-actions">
+                <a href="dashboard.html" class="btn btn-secondary">📊 Reports</a>
+                <a href="debug.html" class="btn btn-secondary">🎯 Goals</a>
+                <div class="user-avatar">JD</div>
+                <button class="btn btn-secondary" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>🌱 Carbon Activity Tracker</h1>
+
+        <div class="stats-grid animate-fade-up">
+            <div class="stat-card">
+                <div class="stat-value" id="totalEmissions">0.0</div>
+                <div class="stat-label">Total CO₂ (kg)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="monthlyEmissions">0.0</div>
+                <div class="stat-label">This Month (kg)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="dailyAverage">0.0</div>
+                <div class="stat-label">Daily Average (kg)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="carbonSaved">0.0</div>
+                <div class="stat-label">Carbon Saved (kg)</div>
+            </div>
+        </div>
+
+        <div class="glass-card animate-slide-left">
+            <h2>🎯 Log New Activity</h2>
+            <form id="activityForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="category" required>
+                            <option value="">Select Category</option>
+                            <option value="Energy">⚡ Energy</option>
+                            <option value="Transportation">🚗 Transportation</option>
+                            <option value="Consumption">🛍️ Consumption</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Sub-Category</label>
+                        <input type="text" id="subCategory" placeholder="e.g., Car-Gasoline" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Activity Value</label>
+                        <input type="number" id="activityValue" placeholder="e.g., 50" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Unit</label>
+                        <select id="unit" required>
+                            <option value="">Select Unit</option>
+                            <option value="kWh">kWh</option>
+                            <option value="km">Kilometers</option>
+                            <option value="USD">USD</option>
+                            <option value="liters">Liters</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Calculate & Track</button>
+                <div class="quick-actions">
+                    <div class="quick-btn" onclick="quickAdd('Energy', 'Electricity', 10, 'kWh')">⚡ Quick: 10 kWh</div>
+                    <div class="quick-btn" onclick="quickAdd('Transportation', 'Car-Gasoline', 20, 'km')">🚗 Quick: 20 km</div>
+                    <div class="quick-btn" onclick="quickAdd('Consumption', 'Food', 15, 'USD')">🍽️ Quick: $15 Food</div>
+                </div>
+            </form>
+            <div id="message" style="display: none; margin-top: 15px;"></div>
+        </div>
+
+        <div class="glass-card">
+            <h2>📊 Carbon Emissions Report</h2>
+            
+            <div class="stat-card" style="margin: 20px 0;">
+                <div class="stat-value" id="grandTotal">0.00</div>
+                <div class="stat-label">kg CO₂e Total</div>
+            </div>
+
+            <h3 style="margin: 20px 0;">Breakdown by Category:</h3>
+            <ul id="categoryList" style="list-style: none; padding: 0;">
+                <li style="padding: 10px; margin: 5px 0; background: rgba(255,255,255,0.1); border-radius: 8px; text-align: center; color: var(--text-secondary);">No data available. Start logging activities to see your carbon footprint!</li>
+            </ul>
+
+            <div class="chart-container" style="margin-top: 30px; position: relative; height: 450px; background: var(--bg-card); border-radius: 16px; padding: 20px;">
+                <h3 style="text-align: center; margin-bottom: 20px; color: #ffffff; font-size: 1.4rem; font-weight: 700;">🌍 Carbon Footprint Breakdown</h3>
+                <div style="position: relative; height: 350px; width: 100%;">
+                    <canvas id="emissionsChart" style="max-height: 350px; max-width: 100%;"></canvas>
+                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; z-index: 10;">
+                        <div style="font-size: 2.2rem; color: #ffffff; font-weight: bold; text-shadow: 0 2px 4px rgba(0,0,0,0.8);" id="chartCenterValue">75.0</div>
+                        <div style="font-size: 1rem; color: #ffffff; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.6);">kg CO₂e</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="floating-add-btn" onclick="focusActivityForm()" title="Add New Activity">+</button>
+
+    <script>
+        function toggleTheme() {
+            const body = document.body;
+            const currentTheme = body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            body.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.body.setAttribute('data-theme', savedTheme);
+
+        let emissionsChart;
+
+        function initializeChart() {
+            const canvas = document.getElementById('emissionsChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (emissionsChart) {
+                emissionsChart.destroy();
+            }
+            
+            emissionsChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Energy ⚡', 'Transportation 🚗', 'Consumption 🛍️'],
+                    datasets: [{
+                        data: [25, 35, 15],
+                        backgroundColor: ['#FF6B6B', '#4ECDC4', '#A8E6CF'],
+                        borderWidth: 3,
+                        borderColor: '#ffffff',
+                        hoverBorderWidth: 5,
+                        hoverBorderColor: '#ffffff',
+                        cutout: '65%'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 1000
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#ffffff',
+                                font: {
+                                    size: 13,
+                                    weight: 'bold',
+                                    family: 'Inter'
+                                },
+                                padding: 15,
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.parsed;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${context.label}: ${value} kg CO₂ (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function quickAdd(category, subCategory, value, unit) {
+            document.getElementById('category').value = category;
+            document.getElementById('subCategory').value = subCategory;
+            document.getElementById('activityValue').value = value;
+            document.getElementById('unit').value = unit;
+        }
+
+        function focusActivityForm() {
+            document.getElementById('category').focus();
+        }
+
+        function showToast(type, title, message) {
+            const container = document.getElementById('toast-container') || createToastContainer();
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+            
+            toast.innerHTML = `
+                <div class="toast-icon">${icons[type]}</div>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close" onclick="this.parentElement.remove()">×</button>
+            `;
+            
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 100);
+            setTimeout(() => toast.remove(), 5000);
+        }
+        
+        function createToastContainer() {
+            const container = document.createElement('div');
+            container.id = 'toast-container';
+            container.className = 'toast-container';
+            document.body.appendChild(container);
+            return container;
+        }
+        
+        function validateDashboardForm() {
+            let isValid = true;
+            const fields = [
+                { id: 'category', name: 'Category', required: true },
+                { id: 'subCategory', name: 'Sub-Category', required: true },
+                { id: 'activityValue', name: 'Activity Value', required: true, type: 'number', min: 0.01 },
+                { id: 'unit', name: 'Unit', required: true }
+            ];
+            
+            fields.forEach(field => {
+                const element = document.getElementById(field.id);
+                const group = element.closest('.form-group');
+                
+                if (!group) return;
+                
+                group.classList.remove('error', 'success');
+                
+                if (field.required && !element.value.trim()) {
+                    group.classList.add('error');
+                    isValid = false;
+                } else if (field.type === 'number') {
+                    const value = parseFloat(element.value);
+                    if (isNaN(value) || (field.min && value < field.min)) {
+                        group.classList.add('error');
+                        isValid = false;
+                    } else {
+                        group.classList.add('success');
+                    }
+                } else if (element.value.trim()) {
+                    group.classList.add('success');
+                }
+            });
+            
+            return isValid;
+        }
+        
+        document.getElementById('activityForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!validateDashboardForm()) {
+                showToast('error', 'Validation Error', 'Please fill in all required fields correctly');
+                return;
+            }
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.classList.add('loading');
+            
+            const category = document.getElementById('category').value;
+            const subCategory = document.getElementById('subCategory').value;
+            const activityValue = document.getElementById('activityValue').value;
+            const unit = document.getElementById('unit').value;
+            
+            try {
+                const response = await fetch('/api/activity/log/1', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        category, subCategory,
+                        activityValue: parseFloat(activityValue)
+                    })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    console.log('Activity logged:', result); // Debug log
+                    showToast('success', 'Activity Logged!', 
+                        `${subCategory}: ${activityValue} = ${result.carbonEmission} kg CO₂`);
+                    this.reset();
+                    document.querySelectorAll('.form-group').forEach(g => g.classList.remove('success', 'error'));
+                    // Force reload dashboard data
+                    setTimeout(() => {
+                        loadDashboardData();
+                        // Trigger custom event for other components
+                        window.dispatchEvent(new CustomEvent('activityLogged', { detail: result }));
+                    }, 1000);
+                } else {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to log activity');
+                }
+            } catch (error) {
+                showToast('error', 'Logging Failed', error.message);
+            } finally {
+                submitBtn.classList.remove('loading');
+            }
+        });
+        
+        ['category', 'subCategory', 'activityValue', 'unit'].forEach(id => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.addEventListener('blur', validateDashboardForm);
+            }
+        });
+
+        async function loadDashboardData() {
+            try {
+                const response = await fetch('/api/activity/summary/1', {
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('Dashboard data:', data); // Debug log
+                    updateStats(data);
+                    updateChart(data);
+                    updateCategoryList(data);
+                } else {
+                    console.log('No data from API, showing sample data');
+                    showSampleData();
+                }
+            } catch (error) {
+                console.error('Failed to load dashboard data:', error);
+                showSampleData();
+            }
+        }
+        
+        function showSampleData() {
+            const sampleData = {
+                totalEmissions: 75.0,
+                monthlyEmissions: 75.0,
+                dailyAverage: 2.5,
+                carbonSaved: 25.0,
+                categoryBreakdown: {
+                    'Transportation': 35.0,
+                    'Energy': 25.0,
+                    'Consumption': 15.0
+                }
+            };
+            updateStats(sampleData);
+            updateChart(sampleData);
+            updateCategoryList(sampleData);
+        }
+
+        function updateStats(data) {
+            document.getElementById('totalEmissions').textContent = data.totalEmissions?.toFixed(1) || '0.0';
+            document.getElementById('monthlyEmissions').textContent = data.monthlyEmissions?.toFixed(1) || '0.0';
+            document.getElementById('dailyAverage').textContent = data.dailyAverage?.toFixed(1) || '0.0';
+            document.getElementById('carbonSaved').textContent = data.carbonSaved?.toFixed(1) || '0.0';
+            document.getElementById('grandTotal').textContent = data.totalEmissions?.toFixed(2) || '0.00';
+        }
+
+        function updateChart(data) {
+            if (!emissionsChart) return;
+            
+            if (data && data.categoryBreakdown && Object.keys(data.categoryBreakdown).length > 0) {
+                const categories = data.categoryBreakdown;
+                const categoryNames = Object.keys(categories).map(name => {
+                    const icons = { 'Energy': '⚡', 'Transportation': '🚗', 'Consumption': '🛍️', 'Food': '🍽️', 'Water': '💧' };
+                    return `${name} ${icons[name] || '📊'}`;
+                });
+                const categoryValues = Object.values(categories);
+                const total = categoryValues.reduce((a, b) => a + b, 0);
+                
+                if (total > 0) {
+                    document.getElementById('chartCenterValue').textContent = total.toFixed(1);
+                    emissionsChart.data.labels = categoryNames;
+                    emissionsChart.data.datasets[0].data = categoryValues;
+                    emissionsChart.data.datasets[0].backgroundColor = ['#FF6B6B', '#4ECDC4', '#A8E6CF', '#FFD93D', '#9C27B0'].slice(0, categoryNames.length);
+                    emissionsChart.update('none'); // No animation to prevent disappearing
+                    return;
+                }
+            }
+            
+            // Keep showing sample data if no real data
+            document.getElementById('chartCenterValue').textContent = '75.0';
+        }
+        
+        function updateCategoryList(data) {
+            const categoryList = document.getElementById('categoryList');
+            if (!categoryList) return;
+            
+            if (data && data.categoryBreakdown && Object.keys(data.categoryBreakdown).length > 0) {
+                const hasData = Object.values(data.categoryBreakdown).some(val => val > 0);
+                if (hasData) {
+                    categoryList.innerHTML = '';
+                    Object.entries(data.categoryBreakdown).forEach(([category, emissions]) => {
+                        const li = document.createElement('li');
+                        li.style.cssText = 'padding: 10px; margin: 5px 0; background: rgba(255,255,255,0.1); border-radius: 8px; display: flex; justify-content: space-between;';
+                        li.innerHTML = `<strong>${category}:</strong> <span>${emissions.toFixed(2)} kg CO₂</span>`;
+                        categoryList.appendChild(li);
+                    });
+                    return;
+                }
+            }
+            
+            // Show sample data
+            categoryList.innerHTML = `
+                <li style="padding: 10px; margin: 5px 0; background: rgba(255,255,255,0.1); border-radius: 8px; display: flex; justify-content: space-between;"><strong>Transportation:</strong> <span>35.0 kg CO₂</span></li>
+                <li style="padding: 10px; margin: 5px 0; background: rgba(255,255,255,0.1); border-radius: 8px; display: flex; justify-content: space-between;"><strong>Energy:</strong> <span>25.0 kg CO₂</span></li>
+                <li style="padding: 10px; margin: 5px 0; background: rgba(255,255,255,0.1); border-radius: 8px; display: flex; justify-content: space-between;"><strong>Consumption:</strong> <span>15.0 kg CO₂</span></li>
+            `;
+        }
+
+        function logout() {
+            localStorage.removeItem('authToken');
+            window.location.href = 'login.html';
+        }
+
+        // Listen for activity logged events to update dashboard in real-time
+        window.addEventListener('activityLogged', function(event) {
+            setTimeout(loadDashboardData, 500);
+            showToast('info', 'Dashboard Updated', 'Your carbon footprint data has been refreshed!');
+        });
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // Wait for DOM to be fully loaded
+            setTimeout(() => {
+                initializeChart();
+                setTimeout(() => {
+                    loadDashboardData();
+                }, 500);
+            }, 100);
+        });
+        
+        // Also initialize on window load as backup
+        window.addEventListener('load', function() {
+            if (!emissionsChart) {
+                setTimeout(() => {
+                    initializeChart();
+                    loadDashboardData();
+                }, 200);
+            }
+        });
+    </script>
+</body>
+</html>

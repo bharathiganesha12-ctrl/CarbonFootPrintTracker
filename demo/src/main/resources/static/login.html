@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Tracker - Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+          --bg-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          --bg-secondary: rgba(255, 255, 255, 0.95);
+          --bg-card: rgba(255, 255, 255, 0.9);
+          --bg-overlay: rgba(255, 255, 255, 0.1);
+          --text-primary: #2d5a2d;
+          --text-secondary: #1a4d1a;
+          --text-bright: #0d3d0d;
+          --accent-color: #3498db;
+          --success-color: #27ae60;
+          --border-color: rgba(52, 152, 219, 0.2);
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+          --shadow-hover: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        [data-theme="dark"] {
+          --bg-primary: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+          --bg-secondary: rgba(44, 62, 80, 0.95);
+          --bg-card: rgba(255, 255, 255, 0.1);
+          --bg-overlay: rgba(255, 255, 255, 0.05);
+          --text-primary: #e8f4f8;
+          --text-secondary: #d1ecf1;
+          --text-bright: #f0f8ff;
+          --accent-color: #66BB6A;
+          --success-color: #4CAF50;
+          --border-color: rgba(255, 255, 255, 0.2);
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+          --shadow-hover: 0 15px 40px rgba(0, 0, 0, 0.6);
+        }
+        
+        [data-theme="dark"] body {
+            background-image: 
+                url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=2560&q=80'),
+                linear-gradient(135deg, rgba(5, 5, 15, 0.95) 0%, rgba(15, 15, 25, 0.9) 50%, rgba(25, 25, 35, 0.95) 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a4d0a 0%, #1a5a1a 25%, #0d3d0d 50%, #2a6a2a 75%, #0a4d0a 100%);
+            background-image: 
+                url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?ixlib=rb-4.0.3&auto=format&fit=crop&w=2560&q=80'),
+                linear-gradient(135deg, rgba(10, 77, 10, 0.9) 0%, rgba(26, 90, 26, 0.8) 50%, rgba(42, 106, 42, 0.9) 100%);
+            background-size: cover, cover;
+            background-position: center, center;
+            background-attachment: fixed;
+            background-blend-mode: overlay;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+            position: relative;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="25" cy="25" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="75" cy="75" r="1" fill="rgba(255,255,255,0.1)"/></svg>');
+            pointer-events: none; z-index: -1;
+        }
+
+        .theme-toggle {
+            position: fixed; top: 20px; right: 20px;
+            width: 60px; height: 30px;
+            background: var(--bg-overlay);
+            border: 2px solid var(--border-color);
+            border-radius: 25px; cursor: pointer;
+            transition: all 0.3s ease; z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .theme-toggle::before {
+            content: '☀️'; position: absolute;
+            top: 50%; left: 5px; transform: translateY(-50%);
+            width: 20px; height: 20px;
+            background: var(--accent-color); border-radius: 50%;
+            transition: all 0.3s ease;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px;
+        }
+
+        [data-theme="dark"] .theme-toggle::before {
+            content: '🌙'; left: calc(100% - 25px);
+        }
+
+        .floating-elements {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+        }
+
+        .floating-element {
+            position: absolute; background: var(--bg-overlay);
+            border-radius: 50%; animation: float 6s ease-in-out infinite;
+        }
+
+        .floating-element:nth-child(1) { width: 80px; height: 80px; top: 20%; left: 10%; }
+        .floating-element:nth-child(2) { width: 60px; height: 60px; top: 60%; right: 15%; animation-delay: 2s; }
+        .floating-element:nth-child(3) { width: 100px; height: 100px; bottom: 20%; left: 20%; animation-delay: 4s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-container {
+            background: var(--bg-card);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 2px solid var(--border-color);
+            border-radius: 24px; padding: 50px;
+            width: 100%; max-width: 450px;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            position: relative; z-index: 1;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .login-header { text-align: center; margin-bottom: 40px; }
+
+        .logo {
+            width: 80px; height: 80px;
+            background: linear-gradient(135deg, var(--accent-color), var(--success-color));
+            border-radius: 20px; margin: 0 auto 20px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .login-title {
+            font-size: 2.5rem; font-weight: 800;
+            color: var(--text-bright);
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.9);
+            margin-bottom: 10px;
+        }
+
+        .login-subtitle {
+            color: var(--text-primary);
+            font-size: 1.1rem; font-weight: 600;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .form-group { position: relative; margin-bottom: 25px; }
+
+        .input-icon {
+            position: absolute; left: 15px; top: 50%;
+            transform: translateY(-50%); color: var(--text-secondary);
+            font-size: 1.2rem; z-index: 1;
+        }
+
+        .form-input {
+            width: 100%; padding: 18px 20px 18px 50px;
+            border: 2px solid var(--border-color);
+            border-radius: 12px; background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            color: var(--text-primary); font-size: 1rem; font-weight: 600;
+            transition: all 0.3s ease;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+        
+        [data-theme="dark"] .form-input {
+            color: var(--text-bright);
+        }
+        
+        .form-input::placeholder {
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 500;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        }
+
+        .form-input:focus {
+            outline: none; border-color: var(--accent-color);
+            box-shadow: 0 0 20px rgba(52, 152, 219, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .login-btn {
+            width: 100%; padding: 18px;
+            background: linear-gradient(135deg, var(--accent-color), var(--success-color));
+            border: none; border-radius: 12px; color: white;
+            font-size: 1.1rem; font-weight: 600; cursor: pointer;
+            transition: all 0.3s ease; text-transform: uppercase;
+            letter-spacing: 1px; margin-top: 10px;
+            position: relative; overflow: hidden;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-3px); box-shadow: var(--shadow-hover);
+        }
+
+        .login-btn::before {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .login-btn:hover::before { left: 100%; }
+
+        .divider {
+            text-align: center; margin: 30px 0;
+            position: relative; color: var(--text-secondary);
+        }
+
+        .divider::before {
+            content: ''; position: absolute; top: 50%; left: 0; right: 0;
+            height: 1px; background: var(--border-color);
+        }
+
+        .divider span {
+            background: var(--bg-card); padding: 0 20px; position: relative;
+        }
+
+        .register-link { text-align: center; margin-top: 20px; }
+
+        .register-link a {
+            color: var(--accent-color); text-decoration: none;
+            font-weight: 600; transition: all 0.3s ease;
+        }
+
+        .register-link a:hover {
+            color: var(--success-color);
+            text-shadow: 0 0 10px rgba(52, 152, 219, 0.3);
+        }
+
+        .error-message {
+            background: rgba(231, 76, 60, 0.1);
+            border: 1px solid #e74c3c; color: #e74c3c;
+            padding: 15px; border-radius: 8px; margin-top: 15px;
+            text-align: center; font-weight: 500;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .loading {
+            display: none; width: 20px; height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%; border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body data-theme="light">
+    <div class="theme-toggle" onclick="toggleTheme()"></div>
+
+    <div class="floating-elements">
+        <div class="floating-element"></div>
+        <div class="floating-element"></div>
+        <div class="floating-element"></div>
+    </div>
+
+    <div class="login-container">
+        <div class="login-header">
+            <div class="logo">🌱</div>
+            <h1 class="login-title">Carbon Tracker</h1>
+            <p class="login-subtitle">Track your environmental impact</p>
+        </div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <div class="input-icon">📧</div>
+                <input type="email" id="email" class="form-input" placeholder="Enter your email" required>
+            </div>
+
+            <div class="form-group">
+                <div class="input-icon">🔒</div>
+                <input type="password" id="password" class="form-input" placeholder="Enter your password" required>
+            </div>
+
+            <button type="submit" class="login-btn">
+                <div class="loading" id="loading"></div>
+                <span id="btnText">Sign In</span>
+            </button>
+
+            <div id="errorMessage" class="error-message" style="display: none;"></div>
+        </form>
+
+        <div class="divider"><span>or</span></div>
+
+        <div class="register-link">
+            <p>Don't have an account? <a href="register.html">Create one here</a></p>
+        </div>
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const body = document.body;
+            const currentTheme = body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            body.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.body.setAttribute('data-theme', savedTheme);
+
+        function validateLoginForm() {
+            let isValid = true;
+            const email = document.getElementById('email');
+            const password = document.getElementById('password');
+            
+            // Email validation
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!email.value.trim()) {
+                email.style.borderColor = '#e74c3c';
+                isValid = false;
+            } else if (!emailRegex.test(email.value)) {
+                email.style.borderColor = '#e74c3c';
+                isValid = false;
+            } else {
+                email.style.borderColor = '#27ae60';
+            }
+            
+            // Password validation
+            if (!password.value.trim()) {
+                password.style.borderColor = '#e74c3c';
+                isValid = false;
+            } else if (password.value.length < 6) {
+                password.style.borderColor = '#e74c3c';
+                isValid = false;
+            } else {
+                password.style.borderColor = '#27ae60';
+            }
+            
+            return isValid;
+        }
+        
+        document.getElementById('email').addEventListener('blur', validateLoginForm);
+        document.getElementById('password').addEventListener('blur', validateLoginForm);
+        
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!validateLoginForm()) {
+                const errorMessage = document.getElementById('errorMessage');
+                errorMessage.textContent = 'Please enter a valid email and password (min 6 characters)';
+                errorMessage.style.display = 'block';
+                return;
+            }
+            
+            const loading = document.getElementById('loading');
+            const btnText = document.getElementById('btnText');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            loading.style.display = 'inline-block';
+            btnText.textContent = 'Signing In...';
+            errorMessage.style.display = 'none';
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('authToken', data.token);
+                    window.location.href = 'index.html';
+                } else {
+                    const error = await response.text();
+                    throw new Error(error || 'Invalid email or password');
+                }
+            } catch (error) {
+                errorMessage.textContent = error.message;
+                errorMessage.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+                btnText.textContent = 'Sign In';
+            }
+        });
+    </script>
+</body>
+</html>
